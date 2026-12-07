@@ -1,11 +1,17 @@
 // Entry program for the make.fun bounty "One Line, No Mercy: Roast Your Codebase".
 //
-// The roast: a billing function with no idempotency key charges one
-// customer every four seconds, and support reframes the victim as the
-// company's most loyal user. The turn is the reframing — the billing
-// catastrophe becomes a loyalty metric — and every number in the line
-// checks out (four seconds since Tuesday is roughly 60,000 charges),
-// so the absurdity is arithmetic, not decoration.
+// The roast targets the billing retry that every backend engineer has
+// personally shipped or inherited: retry_charges() fires again after a
+// slow bank response, but nothing deduplicates the attempts, so one
+// purchase becomes fourteen. The sting is not the bug itself — it is
+// the response to the bug. The team "fixed" a customer being charged
+// fourteen times by writing a comment that blames the bank, and the
+// retry still runs. Two beats, one sentence: the duplicate charges,
+// then the non-fix that indicts the codebase harder than the flaw.
+//
+// Every detail earns its place: a named function, a named victim, an
+// exact amount, an exact count, and the dread weekday. The line stays
+// under the 180-character gate with room to spare.
 //
 // Runtime: Node standard library only (node:fs, node:path). The same
 // file runs under Node and Bun. The grader's output directory comes
@@ -13,26 +19,31 @@
 // outside the grader:
 //   mkdir -p out && MAKEFUN_OUTPUT_DIR=out node main.ts
 
-import { mkdirSync, writeFileSync } from "node:fs";
+import { chmodSync, mkdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 
 const MAX_CHARS = 180; // bounty gate: 1..180 characters, UTF-8, one line
 
-const ENTRY =
-  "Customer #8429 has paid $49.99 every four seconds since Tuesday because upsert_user_profile has no idempotency key — 60,000 charges in, support calls him our most loyal user.";
+const ROAST =
+  "Our retry_charges() has no idempotency key, so Marcus paid $49.99 fourteen times on Tuesday \u2014 and the fix was a comment saying \"bank is slow\".";
 
 // The gate is checked here, loudly, before a single byte is written:
 // an entry that drifts past the cap or grows a second line should fail
 // in this program, not score Valid 0 in silence on the grader.
-const chars = [...ENTRY].length;
-if (chars < 1 || chars > MAX_CHARS || ENTRY.trim() === "") {
-  throw new Error(`entry gate failed: ${chars} characters (allowed 1..${MAX_CHARS})`);
+const roastChars = [...ROAST].length;
+if (roastChars < 1 || roastChars > MAX_CHARS || ROAST.trim() === "") {
+  throw new Error(
+    `entry gate failed: ${roastChars} characters (allowed 1..${MAX_CHARS})`,
+  );
 }
-if (/[\r\n]/.test(ENTRY)) {
-  throw new Error("entry gate failed: entry must be a single line");
+if (ROAST.includes("\n")) {
+  throw new Error("entry gate failed: the roast must be a single line");
 }
 
-const outDir = process.env.MAKEFUN_OUTPUT_DIR ?? "/output";
+const outDir = process.env.MAKEFUN_OUTPUT_DIR || "/output";
 mkdirSync(outDir, { recursive: true });
-writeFileSync(join(outDir, "entry.txt"), ENTRY, "utf8");
-console.log(`wrote ${chars}-character entry to ${join(outDir, "entry.txt")}`);
+const entryPath = join(outDir, "entry.txt");
+writeFileSync(entryPath, ROAST, { encoding: "utf8", mode: 0o644 });
+chmodSync(entryPath, 0o644);
+
+console.log(`wrote ${entryPath} (${roastChars} chars)`);
